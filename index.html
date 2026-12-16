@@ -47,6 +47,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <style>
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
 
+.sub:empty{display:none}
 .by{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.06em;margin-top:2px}
 h1{font-family:var(--font-display);font-size:22px;line-height:1.25;margin:0;font-weight:700;letter-spacing:.02em;text-wrap:balance}
 .sub{color:var(--muted);font-size:12px;margin-top:2px}
@@ -60,7 +61,7 @@ h1{font-family:var(--font-display);font-size:22px;line-height:1.25;margin:0;font
   <div>
     <h1><span style="display:inline-block">櫻坂46</span> <span style="display:inline-block">生写真カウンター</span></h1>
     <div class="by">by さくらクローゼット</div>
-    <div class="sub" id="sub">2期生〜4期生 / ヨリ・ヒキ・チュウ・座り</div>
+    <div class="sub" id="sub"></div>
   </div>
   <div class="hside">
     <button class="pill" id="edit-toggle" type="button" aria-pressed="false">編集</button>
@@ -154,25 +155,25 @@ a.pill{color:var(--accent);border-color:var(--accent);text-decoration:none;displ
 </section>
 
 <style>
-.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gc,var(--line));border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gc,var(--line));border-radius:10px;padding:5px 8px;margin-bottom:4px}
 .card.grad{opacity:.85}
-.nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.nm h2{font-size:16px;line-height:1.3;margin:0;font-weight:700}
+.nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.nm h2{font-size:16px;line-height:1.2;margin:0;font-weight:700}
 .tag{font-size:11px;line-height:1.4;border-radius:999px;padding:0 7px;border:1px solid currentColor}
 .tag.gen{color:var(--gc)}
 .tag.st{color:var(--muted)}
 .tot{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .tot b{font-size:16px;color:var(--ink)}
 .comp{background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
-.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.cell{border:1px dashed var(--line);border-radius:9px;padding:3px 3px 3px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:4px}
+.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.cell{border:1px dashed var(--line);border-radius:9px;padding:2px 2px 2px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:4px}
 .cell.has{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
 .cell .lb{font-size:11px;color:var(--muted);white-space:nowrap}
 .cell.has .lb{color:var(--accent);font-weight:700}
-.cell .n{font-size:20px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+.cell .n{font-size:20px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
 .cell.zero .n{color:var(--muted)}
-.ctl{display:flex;gap:3px;margin-top:1px;flex:0 0 100%}
-.ctl button{flex:1;min-width:0;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1;padding:0;user-select:none;-webkit-user-select:none}
+.ctl{display:flex;gap:3px;margin-top:0;flex:0 0 100%}
+.ctl button{flex:1;min-width:0;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1;padding:0;user-select:none;-webkit-user-select:none}
 .ctl .plus{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .ctl .minus:disabled{opacity:.35;cursor:default}
 .ctl button:active:not(:disabled){transform:scale(.96)}
@@ -229,16 +230,22 @@ var MAXT=8;
 var TKEY='sakura-photo-pub-title';
 var SEL16={};['g2-03','g2-07','g2-08','g2-10','g2-11','g2-12','g2-13','g3-05','g3-06','g3-07','g3-08','g3-09','g3-10','g3-11','g4-01','g4-08'].forEach(function(k){SEL16[k]=1;});
 var BACK16={};['g2-02','g2-04','g2-05','g3-01','g3-02','g3-03','g3-04','g4-02','g4-03','g4-04','g4-05','g4-06','g4-07','g4-09'].forEach(function(k){BACK16[k]=1;});
+var SEL15={};['g2-03','g2-07','g2-08','g2-10','g2-11','g2-12','g2-13','g3-04','g3-05','g3-07','g3-08','g3-09','g3-11','g4-01','g4-05','g4-08'].forEach(function(k){SEL15[k]=1;});
+var BACK15={};['g2-02','g2-04','g2-05','g2-09','g3-01','g3-02','g3-03','g3-06','g3-10','g4-02','g4-03','g4-04','g4-06','g4-07','g4-09'].forEach(function(k){BACK15[k]=1;});
 function inGroup(m){
   if(!fGen)return true;
   if(fGen==='sel16')return !!SEL16[m.id];
   if(fGen==='back16')return !!BACK16[m.id];
+  if(fGen==='sel15')return !!SEL15[m.id];
+  if(fGen==='back15')return !!BACK15[m.id];
   return m.gen===fGen;
 }
 function groupLabel(g){
   if(!g)return '全員';
   if(g==='sel16')return '16th選抜';
   if(g==='back16')return '16th BACKS';
+  if(g==='sel15')return '15th選抜';
+  if(g==='back15')return '15th BACKS';
   return g+'期生';
 }
 var S={v:3,titles:defaultTitles(),sets:{key16:{},open15:{},live15:{}},custom:[],gradOv:{},updated:0};
@@ -459,8 +466,8 @@ function visibleScope(){
 function renderChips(){
   var bar=$('gen-bar');
   bar.textContent='';
-  var gens=[0,2,3,4,'sel16','back16'];
-  if(S.custom.some(function(c){return c.gen===1;}))gens=[0,1,2,3,4,'sel16','back16'];
+  var gens=[0,2,3,4,'sel16','back16','sel15','back15'];
+  if(S.custom.some(function(c){return c.gen===1;}))gens=[0,1,2,3,4,'sel16','back16','sel15','back15'];
   gens.forEach(function(g){
     var b=el('button','pill',groupLabel(g));
     b.type='button';
@@ -711,7 +718,7 @@ function renderAll(){
   $('opt-incomplete').hidden=counted;
   $('edit-toggle').setAttribute('aria-pressed',String(editing));
   $('edit-toggle').textContent=editing?'完了':'編集';
-  $('sub').textContent=counted?'カウント済みのメンバーだけ表示中':'2期生〜4期生 / ヨリ・ヒキ・チュウ・座り';
+  $('sub').textContent=counted?'カウント済みのメンバーだけ表示中':'';
   var vl=$('view-link');
   vl.textContent=counted?'全メンバーにもどる':'カウント済みだけ見る';
   vl.setAttribute('href',counted?'#main':'#counted');
