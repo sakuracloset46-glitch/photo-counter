@@ -104,8 +104,10 @@ h1{font-family:var(--font-display);font-size:22px;line-height:1.25;margin:0;font
 </section>
 
 <style>
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;display:flex;gap:5px;flex-wrap:wrap}
-.bar .pill{padding:5px 12px;font-size:13px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;display:flex;flex-direction:column;gap:5px}
+.chiprow{display:grid;gap:5px}
+.bar .pill{padding:6px 2px;font-size:13px;text-align:center;white-space:nowrap;min-width:0}
+@media(max-width:350px){.bar .pill{font-size:12px}}
 .opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
 select,input[type="text"]{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}
 .opts select{font-size:13px;padding:6px 10px;border-radius:999px}
@@ -466,14 +468,20 @@ function visibleScope(){
 function renderChips(){
   var bar=$('gen-bar');
   bar.textContent='';
-  var gens=[0,2,3,4,'sel16','back16','sel15','back15'];
-  if(S.custom.some(function(c){return c.gen===1;}))gens=[0,1,2,3,4,'sel16','back16','sel15','back15'];
-  gens.forEach(function(g){
-    var b=el('button','pill',groupLabel(g));
-    b.type='button';
-    b.setAttribute('aria-pressed',String(fGen===g));
-    b.addEventListener('click',function(){fGen=g;renderAll();});
-    bar.appendChild(b);
+  var row1=[0,2,3,4];
+  if(S.custom.some(function(c){return c.gen===1;}))row1=[0,1,2,3,4];
+  var row2=['sel15','back15','sel16','back16'];
+  [row1,row2].forEach(function(gens){
+    var row=el('div','chiprow');
+    row.style.gridTemplateColumns='repeat('+gens.length+',minmax(0,1fr))';
+    gens.forEach(function(g){
+      var b=el('button','pill',groupLabel(g));
+      b.type='button';
+      b.setAttribute('aria-pressed',String(fGen===g));
+      b.addEventListener('click',function(){fGen=g;renderAll();});
+      row.appendChild(b);
+    });
+    bar.appendChild(row);
   });
 }
 function buildCard(m){
