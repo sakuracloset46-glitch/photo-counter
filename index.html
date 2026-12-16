@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>櫻坂46 生写真カウンター みんな用</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: one column of member cards; each card holds four counter cells (ヨリ / ヒキ / チュウ / 座り). */
+:root{
+  --bg:#f6f2f4; --surface:#ffffff; --ink:#2b2028; --muted:#7b6c75; --line:#e7dce2;
+  --accent:#c4326a; --accent-soft:#fbe6ee; --accent-ink:#ffffff;
+  --g1:#8a7f87; --g2:#6a5bd0; --g3:#0f8c82; --g4:#c9801a;
+  --font-display:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#171216; --surface:#221a20; --ink:#f3eaf0; --muted:#a898a1; --line:#3a2e36;
+    --accent:#ff7fa8; --accent-soft:#3b2230; --accent-ink:#2b0f1a;
+    --g1:#a99ea6; --g2:#9d92ff; --g3:#4fd1c5; --g4:#f0b35a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171216; --surface:#221a20; --ink:#f3eaf0; --muted:#a898a1; --line:#3a2e36;
+  --accent:#ff7fa8; --accent-soft:#3b2230; --accent-ink:#2b0f1a;
+  --g1:#a99ea6; --g2:#9d92ff; --g3:#4fd1c5; --g4:#f0b35a;
+  color-scheme:dark;
+}
+body.ro .ctl,body.ro #edit-toggle,body.ro #add-panel,body.ro #title-panel,body.ro .cardedit{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 56px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-family:var(--font-display);font-size:22px;line-height:1.25;margin:0;font-weight:700;letter-spacing:.02em;text-wrap:balance}
+.sub{color:var(--muted);font-size:12px;margin-top:2px}
+.hside{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.status{font-size:12px;color:var(--muted);min-height:18px}
+.status.err{color:#c0392b}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:13px;line-height:1.3}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header>
+  <div>
+    <h1><span style="display:inline-block">櫻坂46</span> <span style="display:inline-block">生写真カウンター</span></h1>
+    <div class="sub" id="sub">2期生〜4期生 / ヨリ・ヒキ・チュウ・座り</div>
+  </div>
+  <div class="hside">
+    <button class="pill" id="edit-toggle" type="button" aria-pressed="false">編集</button>
+    <span class="status" id="status" role="status"></span>
+  </div>
+</header>
+
+<style>
+.tabs{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:12px;background:var(--line);padding:4px;border-radius:14px}
+.tab{border:0;background:transparent;border-radius:11px;padding:9px 12px;font-size:15px;font-weight:700;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:8px;line-height:1.35;text-align:left;min-width:0}
+.tab small{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.tab[aria-selected="true"] small{color:var(--accent);font-weight:700}
+</style>
+<div class="tabs" id="tabs" role="tablist" aria-label="写真の種類"></div>
+<section class="add" id="title-panel" hidden></section>
+
+<style>
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:12px}
+.sum-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.sum-label{font-size:12px;color:var(--muted)}
+.sum-total{font-family:var(--font-display);font-size:42px;line-height:1.05;font-variant-numeric:tabular-nums;font-weight:700}
+.sum-total small{font-size:14px;color:var(--muted);margin-left:4px;font-family:var(--font-body);font-weight:500}
+.sum-comp{text-align:right;font-size:12px;color:var(--muted)}
+.sum-comp b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.sum-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sum-type{border-top:2px solid var(--accent);padding-top:4px}
+.sum-type b{display:block;font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}
+.sum-type span{font-size:12px;color:var(--muted)}
+</style>
+<section class="sum" aria-label="合計">
+  <div class="sum-top">
+    <div>
+      <div class="sum-label" id="sum-scope">全員の合計</div>
+      <div class="sum-total"><span id="sum-total">0</span><small>枚</small></div>
+    </div>
+    <div class="sum-comp">4種コンプ<b id="sum-comp">0 / 0人</b></div>
+  </div>
+  <div class="sum-types" id="sum-types"></div>
+</section>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;display:flex;gap:5px;flex-wrap:wrap}
+.bar .pill{padding:5px 12px;font-size:13px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
+select,input[type="text"]{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}
+.opts select{font-size:13px;padding:6px 10px;border-radius:999px}
+a.pill{color:var(--accent);border-color:var(--accent);text-decoration:none;display:inline-block;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip2{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 10px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.card.read .nm{margin-bottom:5px}
+.empty{color:var(--muted);text-align:center;padding:32px 0}
+</style>
+<nav class="bar" id="gen-bar" aria-label="絞り込み"></nav>
+<div class="opts">
+  <button class="pill" id="opt-grad" type="button" aria-pressed="false">卒業メンバーも表示</button>
+  <button class="pill" id="opt-incomplete" type="button" aria-pressed="false">未コンプのみ</button>
+  <select id="opt-sort" aria-label="並び順">
+    <option value="roster">期・五十音順</option>
+    <option value="desc">枚数が多い順</option>
+    <option value="asc">枚数が少ない順</option>
+  </select>
+  <a class="pill" id="view-link" href="#counted">カウント済みだけ見る</a>
+</div>
+
+<style>
+.add{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.add h2{margin:0;font-size:14px}
+.add .row{display:flex;gap:8px;flex-wrap:wrap}
+.add input{flex:1 1 140px;width:100%}
+.add .go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:8px 16px;font-weight:700}
+.add .note{font-size:12px;color:var(--muted);min-height:18px}
+.trow{display:flex;gap:8px;flex-wrap:wrap}
+.trow input{flex:1 1 140px;width:100%}
+.trow .pill.danger{color:#c0392b;border-color:#c0392b}
+.trow .go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:8px 16px;font-weight:700}
+</style>
+<section class="add" id="add-panel" hidden>
+  <h2>メンバーを追加</h2>
+  <div class="row">
+    <input type="text" id="new-name" maxlength="20" placeholder="名前" autocomplete="off" aria-label="名前">
+    <select id="new-gen" aria-label="期">
+      <option value="1">1期生</option>
+      <option value="2">2期生</option>
+      <option value="3">3期生</option>
+      <option value="4" selected>4期生</option>
+    </select>
+    <button class="go" id="new-add" type="button">追加</button>
+  </div>
+  <div class="note" id="add-note">卒業・加入の反映は、下の各カードの「卒業にする」と、ここでの追加で行えます。</div>
+</section>
+
+<style>
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gc,var(--line));border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.card.grad{opacity:.85}
+.nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.nm h2{font-size:16px;line-height:1.3;margin:0;font-weight:700}
+.tag{font-size:11px;line-height:1.4;border-radius:999px;padding:0 7px;border:1px solid currentColor}
+.tag.gen{color:var(--gc)}
+.tag.st{color:var(--muted)}
+.tot{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tot b{font-size:16px;color:var(--ink)}
+.comp{background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
+.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.cell{border:1px dashed var(--line);border-radius:9px;padding:3px 3px 3px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:4px}
+.cell.has{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.cell .lb{font-size:11px;color:var(--muted);white-space:nowrap}
+.cell.has .lb{color:var(--accent);font-weight:700}
+.cell .n{font-size:20px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+.cell.zero .n{color:var(--muted)}
+.ctl{display:flex;gap:3px;margin-top:1px;flex:0 0 100%}
+.ctl button{flex:1;min-width:0;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1;padding:0;user-select:none;-webkit-user-select:none}
+.ctl .plus{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.ctl .minus:disabled{opacity:.35;cursor:default}
+.ctl button:active:not(:disabled){transform:scale(.96)}
+.cardedit{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cardedit .pill{font-size:12px;padding:5px 12px}
+.cardedit .danger{color:#c0392b;border-color:#c0392b}
+.foot{color:var(--muted);font-size:12px;margin-top:20px;line-height:1.6}
+</style>
+<main id="list"></main>
+<style>
+.bk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:16px}
+.bk summary{font-weight:700;cursor:pointer}
+.bk .note{font-size:12px;color:var(--muted);margin:8px 0}
+.bk .trow{margin:8px 0}
+.bk textarea{display:block;width:100%;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical}
+.bk .pill.danger{color:#c0392b;border-color:#c0392b}
+</style>
+<details class="bk" id="bk">
+  <summary>バックアップと復元</summary>
+  <p class="note">数えた枚数は、いま使っているこのブラウザにだけ保存され、他の人には見えません。ブラウザのデータを消したり、機種変更したりすると消えるので、ときどきバックアップをコピーして、メモ帳などに貼って残してください。</p>
+  <div class="trow"><button class="pill" id="bk-copy" type="button">バックアップをコピー</button></div>
+  <textarea id="bk-text" rows="4" placeholder="復元するときは、ここにバックアップを貼り付けます" aria-label="バックアップの文字"></textarea>
+  <div class="trow"><button class="pill danger" id="bk-restore" type="button">貼り付けた内容で復元</button></div>
+  <div class="note" id="bk-note" role="status"></div>
+</details>
+<p class="foot">メンバー情報は2026年12月5日時点の報道をもとにしています。卒業した方は初期状態では表示していません。必要なときは「卒業メンバーも表示」を押してください。名簿が実際と違うときは「編集」から直せます。</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var KEY='sakura-photo-pub-v1';
+var TYPES=[['yori','ヨリ',0],['chu','チュウ',2],['hiki','ヒキ',1],['suwari','座り',3]]; // display order; t[2] = index in the saved counts
+// [id, name, gen, status]  status: active | soon (卒業発表) | grad (卒業)
+var ROSTER=[
+  ['g2-01','井上梨名',2,'grad'],['g2-02','遠藤光莉',2,'active'],['g2-03','大園玲',2,'active'],
+  ['g2-04','大沼晶保',2,'active'],['g2-05','幸阪茉里乃',2,'active'],['g2-06','武元唯衣',2,'grad'],
+  ['g2-07','田村保乃',2,'soon'],['g2-08','藤吉夏鈴',2,'active'],['g2-09','増本綺良',2,'grad'],
+  ['g2-10','松田里奈',2,'soon'],['g2-11','森田ひかる',2,'active'],['g2-12','守屋麗奈',2,'active'],
+  ['g2-13','山﨑天',2,'active'],
+  ['g3-01','石森璃花',3,'active'],['g3-02','遠藤理子',3,'active'],['g3-03','小田倉麗奈',3,'active'],
+  ['g3-04','小島凪紗',3,'active'],['g3-05','谷口愛季',3,'active'],['g3-06','中嶋優月',3,'active'],
+  ['g3-07','的野美青',3,'active'],['g3-08','向井純葉',3,'active'],['g3-09','村井優',3,'active'],
+  ['g3-10','村山美羽',3,'active'],['g3-11','山下瞳月',3,'active'],
+  ['g4-01','浅井恋乃未',4,'active'],['g4-02','稲熊ひな',4,'active'],['g4-03','勝又春',4,'active'],
+  ['g4-04','佐藤愛桜',4,'active'],['g4-05','中川智尋',4,'active'],['g4-06','松本和子',4,'active'],
+  ['g4-07','目黒陽色',4,'active'],['g4-08','山川宇衣',4,'active'],['g4-09','山田桃実',4,'active']
+];
+
+function defaultTitles(){return [{id:'key16',name:'16thBACKSキービジュアル'},{id:'open15',name:'15thBACKSオープニング衣装'},{id:'live15',name:'15thBACKSライブ衣装'}];}
+function TL(){return S.titles.map(function(t){return [t.id,t.name];});}
+var MAXT=8;
+var TKEY='sakura-photo-pub-title';
+var SEL16={};['g2-03','g2-07','g2-08','g2-10','g2-11','g2-12','g2-13','g3-05','g3-06','g3-07','g3-08','g3-09','g3-10','g3-11','g4-01','g4-08'].forEach(function(k){SEL16[k]=1;});
+var BACK16={};['g2-02','g2-04','g2-05','g3-01','g3-02','g3-03','g3-04','g4-02','g4-03','g4-04','g4-05','g4-06','g4-07','g4-09'].forEach(function(k){BACK16[k]=1;});
+function inGroup(m){
+  if(!fGen)return true;
+  if(fGen==='sel16')return !!SEL16[m.id];
+  if(fGen==='back16')return !!BACK16[m.id];
+  return m.gen===fGen;
+}
+function groupLabel(g){
+  if(!g)return '全員';
+  if(g==='sel16')return '16th選抜';
+  if(g==='back16')return '16th BACKS';
+  return g+'期生';
+}
+var S={v:3,titles:defaultTitles(),sets:{key16:{},open15:{},live15:{}},custom:[],gradOv:{},updated:0};
+var curT='key16';
+var fGen=0, showGrad=false, onlyIncomplete=false, sortMode='roster', editing=false;
+var refs={};
+var statusKind='local';
+var mode='main'; // main = count screen, counted = read-only list of members that have photos
+try{if(location.hash==='#counted')mode='counted';}catch(e){}
+
+function $(id){return document.getElementById(id);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+
+/* ---------- state ---------- */
+function normalize(d){
+  var o={v:3,titles:defaultTitles(),sets:{},custom:[],gradOv:{},updated:0};
+  o.titles.forEach(function(t){o.sets[t.id]={};});
+  if(!d||typeof d!=='object')return o;
+  o.updated=Number(d.updated)||0;
+  if(Array.isArray(d.titles)){
+    var ts=[],seen={};
+    d.titles.forEach(function(t){
+      if(t&&typeof t.id==='string'&&typeof t.name==='string'&&/^[A-Za-z0-9_-]+$/.test(t.id)&&!seen[t.id]&&ts.length<MAXT){
+        seen[t.id]=1;ts.push({id:t.id,name:t.name.slice(0,24)||'無題'});
+      }
+    });
+    if(ts.length){o.titles=ts;o.sets={};ts.forEach(function(t){o.sets[t.id]={};});}
+  }
+  function parse(src,dst){
+    if(!src||typeof src!=='object')return;
+    Object.keys(src).forEach(function(k){
+      var a=src[k];
+      if(Array.isArray(a)){
+        var arr=[0,1,2,3].map(function(i){var n=Math.floor(Number(a[i]));return isFinite(n)?Math.max(0,Math.min(999,n)):0;});
+        if(arr.some(function(x){return x>0;}))dst[k]=arr;
+      }
+    });
+  }
+  if(d.sets&&typeof d.sets==='object'){
+    o.titles.forEach(function(t){parse(d.sets[t.id],o.sets[t.id]);});
+  }else{
+    parse(d.counts,o.sets[o.titles[0].id]); // data saved before the two-title version belongs to the first title
+  }
+  if(Array.isArray(d.custom)){
+    d.custom.forEach(function(c){
+      if(c&&typeof c.id==='string'&&typeof c.name==='string'){
+        var g=Number(c.gen);
+        o.custom.push({id:c.id,name:c.name.slice(0,20),gen:(g>=1&&g<=4)?g:4,grad:!!c.grad});
+      }
+    });
+  }
+  if(d.gradOv&&typeof d.gradOv==='object'){
+    Object.keys(d.gradOv).forEach(function(k){if(typeof d.gradOv[k]==='boolean')o.gradOv[k]=d.gradOv[k];});
+  }
+  return o;
+}
+function ensureCur(){
+  if(!S.titles.some(function(t){return t.id===curT;}))curT=S.titles[0].id;
+  S.titles.forEach(function(t){if(!S.sets[t.id])S.sets[t.id]={};});
+}
+function loadLocal(){
+  try{var raw=localStorage.getItem(KEY);if(raw)S=normalize(JSON.parse(raw));}catch(e){}
+}
+function saveLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+}
+
+function members(){
+  var list=ROSTER.map(function(r,i){
+    var st=r[3];
+    if(S.gradOv[r[0]]===true)st='grad';
+    else if(S.gradOv[r[0]]===false)st='active';
+    return {id:r[0],name:r[1],gen:r[2],status:st,idx:i,custom:false};
+  });
+  S.custom.forEach(function(c,i){
+    list.push({id:c.id,name:c.name,gen:c.gen,status:c.grad?'grad':'active',idx:1000+i,custom:true});
+  });
+  list.sort(function(a,b){return a.gen-b.gen||a.idx-b.idx;});
+  return list;
+}
+function getC(id){return (S.sets[curT]||{})[id]||[0,0,0,0];}
+function sum(a){return a[0]+a[1]+a[2]+a[3];}
+function isComp(a){return a[0]>0&&a[1]>0&&a[2]>0&&a[3]>0;}
+
+/* ---------- save (this device + shared copy) ---------- */
+var dbRef=null, remoteExists=false, inflight=false, timer=null, sent=null, legacy=null, readOnly=false;
+var pend={counts:{},grad:{},custom:false,titles:false}; // changes not yet written to the shared copy
+
+function hasPend(p){return !!p&&(p.custom||p.titles||Object.keys(p.counts).length>0||Object.keys(p.grad).length>0);}
+function setStatus(kind){
+  statusKind=kind;
+  var s=$('status');
+  var map={local:'この端末のブラウザに保存',saving:'保存中…',saved:'保存済み（共有）',slow:'同期を確認中…',error:'保存できませんでした'};
+  s.textContent=(readOnly&&kind!=='error')?'閲覧のみ':(map[kind]||'');
+  s.className='status'+(kind==='error'?' err':'');
+}
+function touch(){
+  S.updated=Date.now();
+  saveLocal();
+  if(!dbRef){setStatus('local');return;}
+  setStatus('saving');
+  clearTimeout(timer);
+  timer=setTimeout(flush,600);
+}
+function payload(p){
+  var d={updated:S.updated},sets={},any=false;
+  Object.keys(p.counts).forEach(function(k){
+    var s=k.split('|');
+    if(!sets[s[0]])sets[s[0]]={};
+    sets[s[0]][s[1]]=p.counts[k];any=true;
+  });
+  if(any)d.sets=sets;
+  if(Object.keys(p.grad).length)d.gradOv=p.grad;
+  if(p.custom)d.custom=S.custom;
+  if(p.titles)d.titles=S.titles;
+  return d;
+}
+function fullState(){return JSON.parse(JSON.stringify(S));}
+function restore(p){
+  Object.keys(p.counts).forEach(function(k){if(!(k in pend.counts))pend.counts[k]=p.counts[k];});
+  Object.keys(p.grad).forEach(function(k){if(!(k in pend.grad))pend.grad[k]=p.grad[k];});
+  if(p.custom)pend.custom=true;
+  if(p.titles)pend.titles=true;
+}
+function flush(){
+  if(inflight||!dbRef||!hasPend(pend))return;
+  inflight=true;
+  sent=pend;pend={counts:{},grad:{},custom:false,titles:false};
+  // Only the cells that changed are written, so two people editing different members never overwrite each other.
+  var op=remoteExists?dbRef.update(payload(sent)):dbRef.set(fullState());
+  op.then(function(){remoteExists=true;},function(e){
+    if(remoteExists&&e&&e.code==='invalid_argument'){
+      return dbRef.set(fullState()).then(function(){remoteExists=true;});
+    }
+    throw e;
+  }).then(function(){
+    inflight=false;sent=null;
+    if(hasPend(pend)){timer=setTimeout(flush,300);}else{setStatus('saved');}
+  },function(){
+    inflight=false;restore(sent);sent=null;setStatus('error');
+  });
+}
+function applyPend(p){
+  if(!p)return;
+  Object.keys(p.counts).forEach(function(k){
+    var s=k.split('|'),a=p.counts[k];
+    if(!S.sets[s[0]])return;
+    if(sum(a)===0)delete S.sets[s[0]][s[1]];else S.sets[s[0]][s[1]]=a.slice();
+  });
+  Object.keys(p.grad).forEach(function(k){S.gradOv[k]=p.grad[k];});
+}
+function adoptRemote(d){
+  var before=JSON.stringify(S);
+  var keepCustom=(pend.custom||(sent&&sent.custom))?S.custom:null;
+  var keepTitles=(pend.titles||(sent&&sent.titles))?S.titles:null;
+  S=d;
+  if(keepTitles)S.titles=keepTitles;
+  ensureCur();
+  applyPend(sent);applyPend(pend);
+  if(keepCustom)S.custom=keepCustom;
+  if(JSON.stringify(S)===before)return;
+  saveLocal();renderAll();
+}
+function hasData(){
+  if(S.custom.length||Object.keys(S.gradOv).length)return true;
+  return S.titles.some(function(t){return S.sets[t.id]&&Object.keys(S.sets[t.id]).length>0;});
+}
+
+/* ---------- actions ---------- */
+function adjust(id,i,d){
+  var a=getC(id).slice();
+  var n=Math.max(0,Math.min(999,a[i]+d));
+  if(n===a[i])return;
+  a[i]=n;
+  if(sum(a)===0)delete S.sets[curT][id];else S.sets[curT][id]=a;
+  pend.counts[curT+'|'+id]=a.slice();
+  touch();
+  updateCard(id);
+  updateSummary();
+}
+function toggleGrad(m){
+  if(m.custom){
+    S.custom.forEach(function(c){if(c.id===m.id)c.grad=(m.status!=='grad');});
+    pend.custom=true;
+  }else{
+    S.gradOv[m.id]=(m.status!=='grad');
+    pend.grad[m.id]=S.gradOv[m.id];
+  }
+  touch();renderAll();
+}
+function removeCustom(id){
+  S.custom=S.custom.filter(function(c){return c.id!==id;});
+  TL().forEach(function(t){if(S.sets[t[0]])delete S.sets[t[0]][id];pend.counts[t[0]+'|'+id]=[0,0,0,0];});
+  pend.custom=true;
+  touch();renderAll();
+}
+function addMember(){
+  var name=$('new-name').value.replace(/\s+/g,' ').trim();
+  var gen=Number($('new-gen').value);
+  var note=$('add-note');
+  if(!name){note.textContent='名前を入力してください。';return;}
+  var dup=members().some(function(m){return m.name.replace(/\s/g,'')===name.replace(/\s/g,'');});
+  if(dup){note.textContent='同じ名前のメンバーがすでにいます。';return;}
+  var id='c'+Date.now().toString(36);
+  S.custom.push({id:id,name:name,gen:gen,grad:false});
+  pend.custom=true;
+  $('new-name').value='';
+  note.textContent=name+'さんを追加しました。';
+  touch();renderAll();
+}
+
+/* ---------- render ---------- */
+function visibleScope(){
+  return members().filter(function(m){
+    return inGroup(m)&&(showGrad||m.status!=='grad');
+  });
+}
+function renderChips(){
+  var bar=$('gen-bar');
+  bar.textContent='';
+  var gens=[0,2,3,4,'sel16','back16'];
+  if(S.custom.some(function(c){return c.gen===1;}))gens=[0,1,2,3,4,'sel16','back16'];
+  gens.forEach(function(g){
+    var b=el('button','pill',groupLabel(g));
+    b.type='button';
+    b.setAttribute('aria-pressed',String(fGen===g));
+    b.addEventListener('click',function(){fGen=g;renderAll();});
+    bar.appendChild(b);
+  });
+}
+function buildCard(m){
+  var card=el('article','card'+(m.status==='grad'?' grad':''));
+  card.style.setProperty('--gc','var(--g'+m.gen+')');
+  var nm=el('div','nm');
+  nm.appendChild(el('h2',null,m.name));
+  nm.appendChild(el('span','tag gen',m.gen+'期'));
+  if(m.status==='grad')nm.appendChild(el('span','tag st','卒業'));
+  if(m.status==='soon')nm.appendChild(el('span','tag st','卒業発表'));
+  var tot=el('div','tot');
+  var totB=el('b',null,'0');
+  var comp=el('span','comp','コンプ');
+  tot.appendChild(totB);tot.appendChild(document.createTextNode('枚'));tot.appendChild(comp);
+  nm.appendChild(tot);
+  card.appendChild(nm);
+
+  var cells=el('div','cells');
+  var cellEls=[],numEls=[],minusEls=[];
+  TYPES.forEach(function(t){
+    var i=t[2];
+    var c=el('div','cell zero');
+    c.appendChild(el('div','lb',t[1]));
+    var n=el('div','n','0');
+    c.appendChild(n);
+    var ctl=el('div','ctl');
+    var minus=el('button','minus','−');
+    minus.type='button';
+    minus.setAttribute('aria-label',m.name+' '+t[1]+' を1枚減らす');
+    minus.addEventListener('click',function(){adjust(m.id,i,-1);});
+    var plus=el('button','plus','+');
+    plus.type='button';
+    plus.setAttribute('aria-label',m.name+' '+t[1]+' を1枚増やす');
+    plus.addEventListener('click',function(){adjust(m.id,i,1);});
+    ctl.appendChild(minus);ctl.appendChild(plus);
+    c.appendChild(ctl);
+    cells.appendChild(c);
+    cellEls.push(c);numEls.push(n);minusEls.push(minus);
+  });
+  card.appendChild(cells);
+
+  if(editing){
+    var ed=el('div','cardedit');
+    var g=el('button','pill',m.status==='grad'?'現役に戻す':'卒業にする');
+    g.type='button';
+    g.addEventListener('click',function(){toggleGrad(m);});
+    ed.appendChild(g);
+    if(m.custom){
+      var del=el('button','pill danger','削除');
+      del.type='button';
+      var armed=false,t=null;
+      del.addEventListener('click',function(){
+        if(!armed){
+          armed=true;del.textContent='もう一度押すと削除';
+          t=setTimeout(function(){armed=false;del.textContent='削除';},3000);
+        }else{clearTimeout(t);removeCustom(m.id);}
+      });
+      ed.appendChild(del);
+    }
+    card.appendChild(ed);
+  }
+  refs[m.id]={cells:cellEls,nums:numEls,minus:minusEls,total:totB,comp:comp};
+  updateCard(m.id);
+  return card;
+}
+function updateCard(id){
+  var r=refs[id];if(!r)return;
+  var a=getC(id);
+  for(var p=0;p<4;p++){
+    var i=TYPES[p][2];
+    r.nums[p].textContent=String(a[i]);
+    r.cells[p].className='cell '+(a[i]>0?'has':'zero');
+    r.minus[p].disabled=(a[i]===0);
+  }
+  r.total.textContent=String(sum(a));
+  r.comp.hidden=!isComp(a);
+}
+function renderList(){
+  var list=$('list');
+  list.textContent='';
+  refs={};
+  var ms=visibleScope();
+  if(mode==='counted')ms=ms.filter(function(m){return sum(getC(m.id))>0;});
+  else if(onlyIncomplete)ms=ms.filter(function(m){return !isComp(getC(m.id));});
+  if(sortMode==='desc')ms=ms.slice().sort(function(a,b){return sum(getC(b.id))-sum(getC(a.id))||a.gen-b.gen||a.idx-b.idx;});
+  if(sortMode==='asc')ms=ms.slice().sort(function(a,b){return sum(getC(a.id))-sum(getC(b.id))||a.gen-b.gen||a.idx-b.idx;});
+  if(!ms.length){
+    list.appendChild(el('div','empty',mode==='counted'?'この種類でカウントされた写真はまだありません':'該当するメンバーがいません'));
+    return;
+  }
+  var frag=document.createDocumentFragment();
+  ms.forEach(function(m){frag.appendChild(buildCard(m));});
+  list.appendChild(frag);
+}
+function updateSummary(){
+  var ms=visibleScope();
+  var totals=[0,0,0,0],comp=0;
+  ms.forEach(function(m){
+    var a=getC(m.id);
+    for(var i=0;i<4;i++)totals[i]+=a[i];
+    if(isComp(a))comp++;
+  });
+  $('sum-scope').textContent=titleName(curT)+'・'+groupLabel(fGen)+'の合計';
+  updateTabs();
+  $('sum-total').textContent=String(sum(totals));
+  $('sum-comp').textContent=comp+' / '+ms.length+'人';
+  var box=$('sum-types');
+  box.textContent='';
+  TYPES.forEach(function(t){
+    var i=t[2];
+    var d=el('div','sum-type');
+    d.appendChild(el('b',null,String(totals[i])));
+    d.appendChild(el('span',null,t[1]));
+    box.appendChild(d);
+  });
+}
+function titleName(k){
+  for(var i=0;i<S.titles.length;i++)if(S.titles[i].id===k)return S.titles[i].name;
+  return '';
+}
+var tabEls={};
+function buildTabs(){
+  var box=$('tabs');
+  box.textContent='';
+  tabEls={};
+  TL().forEach(function(t){
+    var b=el('button','tab');
+    b.type='button';
+    b.setAttribute('role','tab');
+    b.appendChild(el('span',null,t[1]));
+    var s=el('small',null,'0枚');
+    b.appendChild(s);
+    b.addEventListener('click',function(){
+      if(curT===t[0])return;
+      curT=t[0];
+      try{localStorage.setItem(TKEY,curT);}catch(e){}
+      renderAll();
+    });
+    box.appendChild(b);
+    tabEls[t[0]]={btn:b,total:s};
+  });
+}
+function titleTotal(id){
+  var set=S.sets[id]||{},n=0;
+  Object.keys(set).forEach(function(k){n+=sum(set[k]);});
+  return n;
+}
+function updateTabs(){
+  TL().forEach(function(t){
+    if(!tabEls[t[0]])return;
+    tabEls[t[0]].total.textContent=titleTotal(t[0])+'枚';
+    tabEls[t[0]].btn.setAttribute('aria-selected',String(curT===t[0]));
+  });
+}
+function renameTitle(id,raw){
+  var name=String(raw).replace(/\s+/g,' ').trim().slice(0,24);
+  var cur=titleName(id);
+  if(!name||name===cur){buildTitlePanel(true);return;}
+  if(S.titles.some(function(t){return t.id!==id&&t.name===name;})){setTitleNote('同じ名前の種類がすでにあります。');buildTitlePanel(true);return;}
+  S.titles.forEach(function(t){if(t.id===id)t.name=name;});
+  pend.titles=true;
+  touch();renderAll();buildTitlePanel(true);
+  setTitleNote('名前を「'+name+'」に変えました。');
+}
+function addTitle(raw){
+  var name=String(raw).replace(/\s+/g,' ').trim().slice(0,24);
+  if(!name){setTitleNote('名前を入力してください。');return;}
+  if(S.titles.length>=MAXT){setTitleNote('種類は'+MAXT+'つまでです。');return;}
+  if(S.titles.some(function(t){return t.name===name;})){setTitleNote('同じ名前の種類がすでにあります。');return;}
+  var id='t'+Date.now().toString(36);
+  S.titles.push({id:id,name:name});
+  S.sets[id]={};
+  pend.titles=true;
+  touch();renderAll();buildTitlePanel(true);
+  setTitleNote('「'+name+'」を追加しました。');
+}
+function removeTitle(id){
+  if(S.titles.length<=1)return;
+  S.titles=S.titles.filter(function(t){return t.id!==id;});
+  delete S.sets[id];
+  Object.keys(pend.counts).forEach(function(k){if(k.split('|')[0]===id)delete pend.counts[k];});
+  pend.titles=true;
+  ensureCur();
+  touch();renderAll();buildTitlePanel(true);
+}
+function setTitleNote(msg){var n=$('title-note');if(n)n.textContent=msg;}
+function buildTitlePanel(force){
+  var box=$('title-panel');
+  if(!force&&box.contains(document.activeElement)&&box.children.length)return;
+  box.textContent='';
+  box.appendChild(el('h2',null,'種類の編集（上のタブ）'));
+  S.titles.forEach(function(t){
+    var row=el('div','trow');
+    var inp=el('input');
+    inp.type='text';inp.maxLength=12;inp.value=t.name;
+    inp.setAttribute('aria-label',t.name+' の名前');
+    inp.addEventListener('change',function(){renameTitle(t.id,inp.value);});
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur();}});
+    row.appendChild(inp);
+    if(S.titles.length>1){
+      var del=el('button','pill danger','削除');
+      del.type='button';
+      var armed=false,tm=null;
+      del.addEventListener('click',function(){
+        if(!armed){
+          armed=true;
+          var n=titleTotal(t.id);
+          del.textContent='もう一度押すと削除';
+          setTitleNote('「'+t.name+'」の'+n+'枚のカウントも消えます。');
+          tm=setTimeout(function(){armed=false;del.textContent='削除';},3000);
+        }else{clearTimeout(tm);removeTitle(t.id);}
+      });
+      row.appendChild(del);
+    }
+    box.appendChild(row);
+  });
+  var add=el('div','trow');
+  var ni=el('input');
+  ni.type='text';ni.maxLength=12;ni.placeholder='新しい種類の名前';
+  ni.setAttribute('aria-label','新しい種類の名前');
+  ni.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addTitle(ni.value);}});
+  var go=el('button','go','追加');
+  go.type='button';
+  go.addEventListener('click',function(){addTitle(ni.value);});
+  add.appendChild(ni);add.appendChild(go);
+  box.appendChild(add);
+  var note=el('div','note','名前を直したら、キーボードを閉じると保存されます。');
+  note.id='title-note';
+  box.appendChild(note);
+}
+function renderAll(){
+  ensureCur();
+  buildTabs();
+  renderChips();
+  renderList();
+  updateSummary();
+  var counted=(mode==='counted');
+  $('add-panel').hidden=!editing||counted;
+  $('title-panel').hidden=!editing||counted;
+  if(editing&&!counted)buildTitlePanel(false);
+  $('edit-toggle').hidden=counted;
+  $('opt-incomplete').hidden=counted;
+  $('edit-toggle').setAttribute('aria-pressed',String(editing));
+  $('edit-toggle').textContent=editing?'完了':'編集';
+  $('sub').textContent=counted?'カウント済みのメンバーだけ表示中':'2期生〜4期生 / ヨリ・ヒキ・チュウ・座り';
+  var vl=$('view-link');
+  vl.textContent=counted?'全メンバーにもどる':'カウント済みだけ見る';
+  vl.setAttribute('href',counted?'#main':'#counted');
+}
+function setMode(m){
+  if(m===mode)return;
+  mode=m;
+  if(m==='counted')editing=false;
+  renderAll();
+}
+
+/* ---------- controls ---------- */
+$('edit-toggle').addEventListener('click',function(){editing=!editing;renderAll();});
+$('opt-grad').addEventListener('click',function(){
+  showGrad=!showGrad;
+  this.setAttribute('aria-pressed',String(showGrad));
+  renderAll();
+});
+$('opt-incomplete').addEventListener('click',function(){
+  onlyIncomplete=!onlyIncomplete;
+  this.setAttribute('aria-pressed',String(onlyIncomplete));
+  renderAll();
+});
+$('opt-sort').addEventListener('change',function(){sortMode=this.value;renderAll();});
+$('view-link').addEventListener('click',function(e){
+  e.preventDefault();
+  var next=(mode==='counted')?'main':'counted';
+  setMode(next);
+  try{location.hash=next;}catch(err){}
+});
+window.addEventListener('hashchange',function(){
+  setMode(location.hash==='#counted'?'counted':'main');
+});
+$('new-add').addEventListener('click',addMember);
+$('new-name').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addMember();}});
+
+/* ---------- backup / restore ---------- */
+function bkNote(msg){$('bk-note').textContent=msg;}
+$('bk-copy').addEventListener('click',function(){
+  var text=JSON.stringify({app:'sakura-photo',data:S});
+  var ta=$('bk-text');
+  function manual(){
+    ta.value=text;ta.focus();ta.select();
+    bkNote('自動でコピーできませんでした。下の欄の文字を全部選んでコピーしてください。');
+  }
+  try{
+    navigator.clipboard.writeText(text).then(function(){
+      bkNote('コピーしました。メモ帳などに貼って残してください。');
+    },manual);
+  }catch(e){manual();}
+});
+(function(){
+  var armed=false,tm=null,btn=$('bk-restore');
+  btn.addEventListener('click',function(){
+    var raw=$('bk-text').value.trim();
+    if(!raw){bkNote('復元したいバックアップを、上の欄に貼り付けてください。');return;}
+    var obj=null;
+    try{obj=JSON.parse(raw);}catch(e){}
+    if(obj&&obj.data&&typeof obj.data==='object')obj=obj.data;
+    if(!obj||typeof obj!=='object'||(!obj.sets&&!obj.counts)){
+      bkNote('バックアップの文字として読み取れませんでした。コピーした文字を全部貼り付けているか確認してください。');
+      return;
+    }
+    if(!armed){
+      armed=true;btn.textContent='もう一度押すと、いまの数を上書き';
+      tm=setTimeout(function(){armed=false;btn.textContent='貼り付けた内容で復元';},3000);
+      return;
+    }
+    clearTimeout(tm);armed=false;btn.textContent='貼り付けた内容で復元';
+    S=normalize(obj);
+    S.updated=Date.now();
+    ensureCur();saveLocal();renderAll();
+    $('bk-text').value='';
+    bkNote('復元しました。');
+  });
+})();
+
+/* ---------- start ---------- */
+loadLocal();
+try{var st=localStorage.getItem(TKEY);if(st&&titleName(st))curT=st;}catch(e){}
+setStatus('local');
+renderAll();
+
+})();
+</script>
+</body>
+</html>
