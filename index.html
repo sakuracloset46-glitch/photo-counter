@@ -64,10 +64,29 @@ h1{font-family:var(--font-display);font-size:22px;line-height:1.25;margin:0;font
     <div class="sub" id="sub"></div>
   </div>
   <div class="hside">
-    <button class="pill" id="edit-toggle" type="button" aria-pressed="false">編集</button>
+    <span class="hbtns"><button class="pill" id="share-open" type="button" aria-pressed="false">共有</button><button class="pill" id="edit-toggle" type="button" aria-pressed="false">編集</button></span>
     <span class="status" id="status" role="status"></span>
   </div>
 </header>
+<style>
+.hbtns{display:flex;gap:6px;justify-content:flex-end}
+body.view #share-open,body.view #share-panel,body.view .bk{display:none!important}
+.vbanner{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);color:var(--accent);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-weight:700;font-size:14px}
+.vbanner a{color:var(--accent);font-size:13px;font-weight:700;text-decoration:underline}
+#share-panel .note{font-size:12px;color:var(--muted);margin:0}
+#share-panel input[readonly]{width:100%;font-size:13px}
+</style>
+<div class="vbanner" id="view-banner" hidden><span id="view-name"></span><a href="#" id="view-own">自分のカウンターを使う</a></div>
+<section class="add" id="share-panel" hidden>
+  <h2>手持ちを共有する</h2>
+  <p class="note">いまの枚数を入れた「見るだけ」のリンクを作ります。リンクを知っている人は誰でも開けますが、あなたのデータは相手の端末には保存されず、相手は変更できません。</p>
+  <div class="row"><input type="text" id="share-name" maxlength="12" placeholder="表示名（例：さくら）" autocomplete="off" aria-label="表示名"><button class="pill" id="share-make" type="button">リンクを作る</button></div>
+  <div id="share-out" hidden>
+    <input type="text" id="share-url" readonly aria-label="共有リンク">
+    <div class="row" style="margin-top:8px"><button class="pill" id="share-copy" type="button">コピー</button><button class="pill" id="share-native" type="button" hidden>アプリで送る</button></div>
+  </div>
+  <p class="note" id="share-msg" role="status"></p>
+</section>
 
 <style>
 .tabs{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:12px;background:var(--line);padding:4px;border-radius:14px}
@@ -195,7 +214,7 @@ a.pill{color:var(--accent);border-color:var(--accent);text-decoration:none;displ
 </style>
 <details class="bk" id="bk">
   <summary>バックアップと復元</summary>
-  <p class="note">数えた枚数は、いま使っているこのブラウザにだけ保存され、他の人には見えません。ブラウザのデータを消したり、機種変更したりすると消えるので、ときどきバックアップをコピーして、メモ帳などに貼って残してください。</p>
+  <p class="note">数えた枚数は、いま使っているこのブラウザにだけ保存されます。他の人には、共有リンクを作った場合にだけ見えます。ブラウザのデータを消したり、機種変更したりすると消えるので、ときどきバックアップをコピーして、メモ帳などに貼って残してください。</p>
   <div class="trow"><button class="pill" id="bk-copy" type="button">バックアップをコピー</button></div>
   <textarea id="bk-text" rows="4" placeholder="復元するときは、ここにバックアップを貼り付けます" aria-label="バックアップの文字"></textarea>
   <div class="trow"><button class="pill danger" id="bk-restore" type="button">貼り付けた内容で復元</button></div>
@@ -311,7 +330,9 @@ function ensureCur(){
 function loadLocal(){
   try{var raw=localStorage.getItem(KEY);if(raw)S=normalize(JSON.parse(raw));}catch(e){}
 }
+var VIEW=false;
 function saveLocal(){
+  if(VIEW)return;
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
@@ -617,7 +638,7 @@ function buildTabs(){
     b.addEventListener('click',function(){
       if(curT===t[0])return;
       curT=t[0];
-      try{localStorage.setItem(TKEY,curT);}catch(e){}
+      if(!VIEW){try{localStorage.setItem(TKEY,curT);}catch(e){}}
       renderAll();
     });
     box.appendChild(b);
@@ -804,9 +825,95 @@ $('bk-copy').addEventListener('click',function(){
   });
 })();
 
+/* ---------- share (read-only link) ---------- */
+var SNAME='sakura-photo-pub-sharename';
+function b64enc(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)));}
+function shareIds(st){return ROSTER.map(function(r){return r[0];}).concat(st.custom.map(function(c){return c.id;}));}
+function buildShareUrl(name){
+  var ids=shareIds(S);
+  var o={v:1,n:name,t:[],c:S.custom.map(function(c){return [c.name,c.gen,c.grad?1:0];}),d:[]};
+  S.titles.forEach(function(t){
+    var rows=[],set=S.sets[t.id]||{};
+    ids.forEach(function(id,i){var a=set[id];if(a&&sum(a)>0)rows.push([i,a[0],a[1],a[2],a[3]]);});
+    o.t.push(t.name);o.d.push(rows);
+  });
+  return location.href.split('#')[0]+'#v='+b64enc(JSON.stringify(o));
+}
+function loadShared(){
+  var m=/^#v=([A-Za-z0-9_-]+)$/.exec(location.hash||'');
+  if(!m)return false;
+  var o;
+  try{o=JSON.parse(b64dec(m[1]));}catch(e){return false;}
+  if(!o||o.v!==1||!Array.isArray(o.t)||!Array.isArray(o.d))return false;
+  var st={v:3,titles:[],sets:{},custom:[],gradOv:{},updated:0};
+  (Array.isArray(o.c)?o.c:[]).slice(0,100).forEach(function(c,i){
+    if(Array.isArray(c)&&typeof c[0]==='string'){
+      var g=Number(c[1]);
+      st.custom.push({id:'c'+i,name:c[0].slice(0,20),gen:(g>=1&&g<=4)?g:4,grad:!!c[2]});
+    }
+  });
+  var ids=shareIds(st);
+  o.t.slice(0,MAXT).forEach(function(nm,ti){
+    var id='v'+ti,set={};
+    st.titles.push({id:id,name:String(nm).slice(0,24)||'無題'});
+    (Array.isArray(o.d[ti])?o.d[ti]:[]).forEach(function(r){
+      if(!Array.isArray(r))return;
+      var i=Math.floor(Number(r[0]));
+      if(!(i>=0&&i<ids.length))return;
+      var a=[1,2,3,4].map(function(k){var n=Math.floor(Number(r[k]));return isFinite(n)?Math.max(0,Math.min(999,n)):0;});
+      if(a.some(function(x){return x>0;}))set[ids[i]]=a;
+    });
+    st.sets[id]=set;
+  });
+  if(!st.titles.length)return false;
+  S=st;VIEW=true;readOnly=true;curT=st.titles[0].id;
+  document.body.classList.add('ro','view');
+  var nm=(typeof o.n==='string')?o.n.trim().slice(0,12):'';
+  $('view-name').textContent=(nm?nm+'さん':'共有された')+'の手持ち（見るだけ）';
+  $('view-banner').hidden=false;
+  return true;
+}
+$('view-own').addEventListener('click',function(e){
+  e.preventDefault();
+  try{history.replaceState(null,'',location.href.split('#')[0]);}catch(err){}
+  location.reload();
+});
+$('view-link').addEventListener('click',function(e){
+  if(!VIEW)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  setMode(mode==='counted'?'main':'counted');
+},true);
+(function(){
+  function msg(t){$('share-msg').textContent=t;}
+  $('share-open').addEventListener('click',function(){
+    var p=$('share-panel');
+    p.hidden=!p.hidden;
+    this.setAttribute('aria-pressed',String(!p.hidden));
+    if(!p.hidden){try{$('share-name').value=localStorage.getItem(SNAME)||'';}catch(e){}}
+  });
+  $('share-make').addEventListener('click',function(){
+    var name=$('share-name').value.replace(/\s+/g,' ').trim().slice(0,12);
+    try{localStorage.setItem(SNAME,name);}catch(e){}
+    var url=buildShareUrl(name);
+    $('share-url').value=url;
+    $('share-out').hidden=false;
+    $('share-native').hidden=!navigator.share;
+    msg(hasData()?'リンクを作りました。枚数を変えたら、作り直してください。':'まだ枚数が入っていません。数えてからリンクを作ると、その枚数が入ります。');
+  });
+  $('share-copy').addEventListener('click',function(){
+    var url=$('share-url').value,ip=$('share-url');
+    function manual(){ip.focus();ip.select();msg('自動でコピーできませんでした。上のリンクを長押しして、コピーしてください。');}
+    try{navigator.clipboard.writeText(url).then(function(){msg('コピーしました。LINEやXなどに貼って送れます。');},manual);}catch(e){manual();}
+  });
+  $('share-native').addEventListener('click',function(){
+    try{navigator.share({title:'櫻坂46 生写真カウンター',text:'わたしの生写真の手持ちです',url:$('share-url').value}).catch(function(){});}catch(e){}
+  });
+})();
+
 /* ---------- start ---------- */
-loadLocal();
-try{var st=localStorage.getItem(TKEY);if(st&&titleName(st))curT=st;}catch(e){}
+if(!loadShared())loadLocal();
+try{var st=VIEW?null:localStorage.getItem(TKEY);if(st&&titleName(st))curT=st;}catch(e){}
 setStatus('local');
 renderAll();
 
