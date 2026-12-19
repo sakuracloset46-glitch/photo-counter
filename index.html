@@ -273,7 +273,19 @@ var TKEY='sakura-photo-pub-title';
 var SEL16={};['g2-03','g2-07','g2-08','g2-10','g2-11','g2-12','g2-13','g3-05','g3-06','g3-07','g3-08','g3-09','g3-10','g3-11','g4-01','g4-08'].forEach(function(k){SEL16[k]=1;});
 var BACK16={};['g2-02','g2-04','g2-05','g3-01','g3-02','g3-03','g3-04','g4-02','g4-03','g4-04','g4-05','g4-06','g4-07','g4-09'].forEach(function(k){BACK16[k]=1;});
 var SEL15={};['g2-03','g2-07','g2-08','g2-10','g2-11','g2-12','g2-13','g3-04','g3-05','g3-07','g3-08','g3-09','g3-11','g4-01','g4-05','g4-08'].forEach(function(k){SEL15[k]=1;});
-var BACK15={};['g2-02','g2-04','g2-05','g2-09','g3-01','g3-02','g3-03','g3-06','g3-10','g4-02','g4-03','g4-04','g4-06','g4-07','g4-09'].forEach(function(k){BACK15[k]=1;});
+var BACK15={};['g2-02','g2-04','g2-05','g3-01','g3-02','g3-03','g3-06','g3-10','g4-02','g4-03','g4-04','g4-06','g4-07','g4-09'].forEach(function(k){BACK15[k]=1;});
+/* which members appear in each photo set (store product pages: ジャケット30名 / MV16名 / バレエ14名 / 元凶 四期生9名 / サンタ30名 / BACKS LIVE 14名 x3) */
+var SET_GRP={aijk:'all',aimv:'sel16',ballet:'back16',genkyo:'gen4',santa26:'all',key16:'back16',open15:'back15',live15:'back15'};
+function inSetGroup(tid,mid){
+  var g=SET_GRP[tid];
+  if(!g||g==='all')return true;
+  if(mid.charAt(0)==='c')return true;
+  if(g==='sel16')return !!SEL16[mid];
+  if(g==='back16')return !!BACK16[mid];
+  if(g==='back15')return !!BACK15[mid];
+  if(g==='gen4')return mid.indexOf('g4-')===0;
+  return true;
+}
 function inGroup(m){
   if(!fGen)return true;
   if(fGen==='sel16')return !!SEL16[m.id];
@@ -504,7 +516,7 @@ function addMember(){
 /* ---------- render ---------- */
 function visibleScope(){
   return members().filter(function(m){
-    return inGroup(m)&&(showGrad||m.status!=='grad');
+    return inGroup(m)&&inSetGroup(curT,m.id)&&(showGrad||m.status!=='grad');
   });
 }
 function renderChips(){
@@ -512,8 +524,7 @@ function renderChips(){
   bar.textContent='';
   var row1=[0,2,3,4];
   if(S.custom.some(function(c){return c.gen===1;}))row1=[0,1,2,3,4];
-  var row2=['sel15','back15','sel16','back16'];
-  [row1,row2].forEach(function(gens){
+  [row1].forEach(function(gens){
     var row=el('div','chiprow');
     row.style.gridTemplateColumns='repeat('+gens.length+',minmax(0,1fr))';
     gens.forEach(function(g){
@@ -674,7 +685,7 @@ function titleAll(id){
 }
 function titleTotal(id){
   var set=S.sets[id]||{},n=0;
-  Object.keys(set).forEach(function(k){n+=sum(set[k]);});
+  Object.keys(set).forEach(function(k){if(inSetGroup(id,k))n+=sum(set[k]);});
   return n;
 }
 function updateTabs(){
@@ -873,11 +884,11 @@ function b64dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='
 function shareIds(st){return ROSTER.map(function(r){return r[0];}).concat(st.custom.map(function(c){return c.id;}));}
 function buildShareUrl(name){
   var ids=shareIds(S);
-  var o={v:1,n:name,t:[],a:[],c:S.custom.map(function(c){return [c.name,c.gen,c.grad?1:0];}),d:[]};
+  var o={v:1,n:name,t:[],a:[],i:[],c:S.custom.map(function(c){return [c.name,c.gen,c.grad?1:0];}),d:[]};
   S.titles.forEach(function(t){
     var rows=[],set=S.sets[t.id]||{};
     ids.forEach(function(id,i){var a=set[id];if(a&&sum(a)>0)rows.push([i,a[0],a[1],a[2],a[3]]);});
-    o.t.push(t.name);o.a.push(t.all||0);o.d.push(rows);
+    o.t.push(t.name);o.a.push(t.all||0);o.i.push(t.id);o.d.push(rows);
   });
   return location.href.split('#')[0]+'#v='+b64enc(JSON.stringify(o));
 }
@@ -896,7 +907,7 @@ function loadShared(){
   });
   var ids=shareIds(st);
   o.t.slice(0,MAXT).forEach(function(nm,ti){
-    var id='v'+ti,set={};
+    var id=(Array.isArray(o.i)&&typeof o.i[ti]==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(o.i[ti])&&!st.sets[o.i[ti]])?o.i[ti]:'v'+ti,set={};
     var te={id:id,name:String(nm).slice(0,30)||'無題'},al=cleanAll(Array.isArray(o.a)?o.a[ti]:0);if(al)te.all=al;st.titles.push(te);
     (Array.isArray(o.d[ti])?o.d[ti]:[]).forEach(function(r){
       if(!Array.isArray(r))return;
