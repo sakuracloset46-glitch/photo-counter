@@ -115,7 +115,7 @@ body.view #share-open,body.view #share-panel,body.view .bk{display:none!importan
   <div class="sum-top">
     <div>
       <div class="sum-label" id="sum-scope">全員の合計</div>
-      <div class="sum-total"><span id="sum-total">0</span><small>枚</small></div>
+      <div class="sum-total"><span id="sum-total">0</span><small id="sum-unit">枚</small></div>
     </div>
     <div class="sum-comp">4種コンプ<b id="sum-comp">0 / 0人</b></div>
   </div>
@@ -128,7 +128,7 @@ body.view #share-open,body.view #share-panel,body.view .bk{display:none!importan
 .bar .pill{padding:6px 2px;font-size:13px;text-align:center;white-space:nowrap;min-width:0}
 @media(max-width:350px){.bar .pill{font-size:12px}}
 .opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
-select,input[type="text"]{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}
+select,input[type="text"],input[type="number"]{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}
 .opts select{font-size:13px;padding:6px 10px;border-radius:999px}
 a.pill{color:var(--accent);border-color:var(--accent);text-decoration:none;display:inline-block;font-weight:700}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -157,6 +157,7 @@ a.pill{color:var(--accent);border-color:var(--accent);text-decoration:none;displ
 .add .note{font-size:12px;color:var(--muted);min-height:18px}
 .trow{display:flex;gap:8px;flex-wrap:wrap}
 .trow input{flex:1 1 140px;width:100%}
+.trow input.allin{flex:0 0 78px;width:78px}
 .trow .pill.danger{color:#c0392b;border-color:#c0392b}
 .trow .go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:8px 16px;font-weight:700}
 </style>
@@ -245,15 +246,17 @@ var ROSTER=[
   ['g4-07','目黒陽色',4,'active'],['g4-08','山川宇衣',4,'active'],['g4-09','山田桃実',4,'active']
 ];
 
+var DEFAULT_ALL={aijk:120,aimv:128,ballet:56,genkyo:72,santa26:120,key16:56,open15:56,live15:56};
+function cleanAll(v){var n=Math.floor(Number(v));return (isFinite(n)&&n>=1&&n<=9999)?n:0;}
 function defaultTitles(){return [
-  {id:'aijk',name:'「愛MUST BE」ジャケット写真衣装'},
-  {id:'aimv',name:'「愛MUST BE」MV衣装'},
-  {id:'ballet',name:'「自称バレエダンサー」MV衣装'},
-  {id:'genkyo',name:'「元凶」MV衣装'},
-  {id:'santa26',name:'2026年 サンタ衣装'},
-  {id:'key16',name:'「16th BACKS LIVE」キービジュアル'},
-  {id:'open15',name:'「15th BACKS LIVE」オープニング衣装'},
-  {id:'live15',name:'「15th BACKS LIVE」ライブ衣装'}
+  {id:'aijk',name:'「愛MUST BE」ジャケット写真衣装',all:DEFAULT_ALL.aijk},
+  {id:'aimv',name:'「愛MUST BE」MV衣装',all:DEFAULT_ALL.aimv},
+  {id:'ballet',name:'「自称バレエダンサー」MV衣装',all:DEFAULT_ALL.ballet},
+  {id:'genkyo',name:'「元凶」MV衣装',all:DEFAULT_ALL.genkyo},
+  {id:'santa26',name:'2026年 サンタ衣装',all:DEFAULT_ALL.santa26},
+  {id:'key16',name:'「16th BACKS LIVE」キービジュアル',all:DEFAULT_ALL.key16},
+  {id:'open15',name:'「15th BACKS LIVE」オープニング衣装',all:DEFAULT_ALL.open15},
+  {id:'live15',name:'「15th BACKS LIVE」ライブ衣装',all:DEFAULT_ALL.live15}
 ];}
 /* a browser that still has the earlier three default tabs gets the new lineup; its counts stay on the same three tabs */
 function upgradeOldDefaults(){
@@ -308,7 +311,7 @@ function normalize(d){
     var ts=[],seen={};
     d.titles.forEach(function(t){
       if(t&&typeof t.id==='string'&&typeof t.name==='string'&&/^[A-Za-z0-9_-]+$/.test(t.id)&&!seen[t.id]&&ts.length<MAXT){
-        seen[t.id]=1;ts.push({id:t.id,name:t.name.slice(0,30)||'無題'});
+        seen[t.id]=1;var al=cleanAll(t.all)||DEFAULT_ALL[t.id]||0;var te={id:t.id,name:t.name.slice(0,30)||'無題'};if(al)te.all=al;ts.push(te);
       }
     });
     if(ts.length){o.titles=ts;o.sets={};ts.forEach(function(t){o.sets[t.id]={};});}
@@ -626,6 +629,8 @@ function updateSummary(){
   $('sum-scope').textContent=titleName(curT)+'・'+groupLabel(fGen)+'の合計';
   updateTabs();
   $('sum-total').textContent=String(sum(totals));
+  var allN=titleAll(curT);
+  $('sum-unit').textContent=(allN&&!fGen)?(' / '+allN+'枚'):'枚';
   $('sum-comp').textContent=comp+' / '+ms.length+'人';
   var box=$('sum-types');
   box.textContent='';
@@ -663,6 +668,10 @@ function buildTabs(){
     tabEls[t[0]]={btn:b,total:s};
   });
 }
+function titleAll(id){
+  for(var i=0;i<S.titles.length;i++)if(S.titles[i].id===id)return S.titles[i].all||0;
+  return 0;
+}
 function titleTotal(id){
   var set=S.sets[id]||{},n=0;
   Object.keys(set).forEach(function(k){n+=sum(set[k]);});
@@ -671,7 +680,7 @@ function titleTotal(id){
 function updateTabs(){
   TL().forEach(function(t){
     if(!tabEls[t[0]])return;
-    tabEls[t[0]].total.textContent=titleTotal(t[0])+'枚';
+    var al=titleAll(t[0]);tabEls[t[0]].total.textContent=al?(titleTotal(t[0])+'/'+al):(titleTotal(t[0])+'枚');
     tabEls[t[0]].btn.setAttribute('aria-selected',String(curT===t[0]));
   });
 }
@@ -684,6 +693,13 @@ function renameTitle(id,raw){
   pend.titles=true;
   touch();renderAll();buildTitlePanel(true);
   setTitleNote('名前を「'+name+'」に変えました。');
+}
+function setTitleAll(id,raw){
+  var n=cleanAll(raw);
+  S.titles.forEach(function(t){if(t.id===id){if(n)t.all=n;else delete t.all;}});
+  pend.titles=true;
+  touch();renderAll();buildTitlePanel(true);
+  setTitleNote(n?'全枚数を'+n+'枚にしました。':'全枚数を空にしました。');
 }
 function addTitle(raw){
   var name=String(raw).replace(/\s+/g,' ').trim().slice(0,30);
@@ -715,11 +731,18 @@ function buildTitlePanel(force){
   S.titles.forEach(function(t){
     var row=el('div','trow');
     var inp=el('input');
-    inp.type='text';inp.maxLength=12;inp.value=t.name;
+    inp.type='text';inp.maxLength=30;inp.value=t.name;
     inp.setAttribute('aria-label',t.name+' の名前');
     inp.addEventListener('change',function(){renameTitle(t.id,inp.value);});
     inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur();}});
     row.appendChild(inp);
+    var ai=el('input','allin');
+    ai.type='number';ai.inputMode='numeric';ai.min='0';ai.max='9999';ai.value=t.all?String(t.all):'';
+    ai.placeholder='全枚数';
+    ai.setAttribute('aria-label',t.name+' の全枚数');
+    ai.addEventListener('change',function(){setTitleAll(t.id,ai.value);});
+    ai.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ai.blur();}});
+    row.appendChild(ai);
     if(S.titles.length>1){
       var del=el('button','pill danger','削除');
       del.type='button';
@@ -739,7 +762,7 @@ function buildTitlePanel(force){
   });
   var add=el('div','trow');
   var ni=el('input');
-  ni.type='text';ni.maxLength=12;ni.placeholder='新しい種類の名前';
+  ni.type='text';ni.maxLength=30;ni.placeholder='新しい種類の名前';
   ni.setAttribute('aria-label','新しい種類の名前');
   ni.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addTitle(ni.value);}});
   var go=el('button','go','追加');
@@ -850,11 +873,11 @@ function b64dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='
 function shareIds(st){return ROSTER.map(function(r){return r[0];}).concat(st.custom.map(function(c){return c.id;}));}
 function buildShareUrl(name){
   var ids=shareIds(S);
-  var o={v:1,n:name,t:[],c:S.custom.map(function(c){return [c.name,c.gen,c.grad?1:0];}),d:[]};
+  var o={v:1,n:name,t:[],a:[],c:S.custom.map(function(c){return [c.name,c.gen,c.grad?1:0];}),d:[]};
   S.titles.forEach(function(t){
     var rows=[],set=S.sets[t.id]||{};
     ids.forEach(function(id,i){var a=set[id];if(a&&sum(a)>0)rows.push([i,a[0],a[1],a[2],a[3]]);});
-    o.t.push(t.name);o.d.push(rows);
+    o.t.push(t.name);o.a.push(t.all||0);o.d.push(rows);
   });
   return location.href.split('#')[0]+'#v='+b64enc(JSON.stringify(o));
 }
@@ -874,7 +897,7 @@ function loadShared(){
   var ids=shareIds(st);
   o.t.slice(0,MAXT).forEach(function(nm,ti){
     var id='v'+ti,set={};
-    st.titles.push({id:id,name:String(nm).slice(0,30)||'無題'});
+    var te={id:id,name:String(nm).slice(0,30)||'無題'},al=cleanAll(Array.isArray(o.a)?o.a[ti]:0);if(al)te.all=al;st.titles.push(te);
     (Array.isArray(o.d[ti])?o.d[ti]:[]).forEach(function(r){
       if(!Array.isArray(r))return;
       var i=Math.floor(Number(r[0]));
