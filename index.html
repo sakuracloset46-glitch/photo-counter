@@ -89,8 +89,8 @@ body.view #share-open,body.view #share-panel,body.view .bk{display:none!importan
 </section>
 
 <style>
-.tabs{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:12px;background:var(--line);padding:4px;border-radius:14px}
-.tab{border:0;background:transparent;border-radius:11px;padding:9px 12px;font-size:15px;font-weight:700;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:8px;line-height:1.35;text-align:left;min-width:0}
+.tabs{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin-bottom:10px;background:var(--line);padding:4px;border-radius:14px}
+.tab{border:0;background:transparent;border-radius:11px;padding:6px 10px;font-size:14px;font-weight:700;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:8px;line-height:1.3;text-align:left;min-width:0}
 .tab small{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .tab[aria-selected="true"] small{color:var(--accent);font-weight:700}
@@ -104,7 +104,7 @@ body.view #share-open,body.view #share-panel,body.view .bk{display:none!importan
 .sum-label{font-size:12px;color:var(--muted)}
 .sum-total{font-family:var(--font-display);font-size:42px;line-height:1.05;font-variant-numeric:tabular-nums;font-weight:700}
 .sum-total small{font-size:14px;color:var(--muted);margin-left:4px;font-family:var(--font-body);font-weight:500}
-.sum-comp{text-align:right;font-size:12px;color:var(--muted)}
+.sum-comp{text-align:right;font-size:12px;color:var(--muted);flex:none;white-space:nowrap}
 .sum-comp b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
 .sum-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .sum-type{border-top:2px solid var(--accent);padding-top:4px}
@@ -245,7 +245,25 @@ var ROSTER=[
   ['g4-07','目黒陽色',4,'active'],['g4-08','山川宇衣',4,'active'],['g4-09','山田桃実',4,'active']
 ];
 
-function defaultTitles(){return [{id:'key16',name:'16thBACKSキービジュアル'},{id:'open15',name:'15thBACKSオープニング衣装'},{id:'live15',name:'15thBACKSライブ衣装'}];}
+function defaultTitles(){return [
+  {id:'aijk',name:'「愛MUST BE」ジャケット写真衣装'},
+  {id:'aimv',name:'「愛MUST BE」MV衣装'},
+  {id:'ballet',name:'「自称バレエダンサー」MV衣装'},
+  {id:'genkyo',name:'「元凶」MV衣装'},
+  {id:'santa26',name:'2026年 サンタ衣装'},
+  {id:'key16',name:'「16th BACKS LIVE」キービジュアル'},
+  {id:'open15',name:'「15th BACKS LIVE」オープニング衣装'},
+  {id:'live15',name:'「15th BACKS LIVE」ライブ衣装'}
+];}
+/* a browser that still has the earlier three default tabs gets the new lineup; its counts stay on the same three tabs */
+function upgradeOldDefaults(){
+  var old=[['key16','16thBACKSキービジュアル'],['open15','15thBACKSオープニング衣装'],['live15','15thBACKSライブ衣装']];
+  if(S.titles.length!==3)return;
+  for(var i=0;i<3;i++){if(S.titles[i].id!==old[i][0]||S.titles[i].name!==old[i][1])return;}
+  S.titles=defaultTitles();
+  S.titles.forEach(function(t){if(!S.sets[t.id])S.sets[t.id]={};});
+  saveLocal();
+}
 function TL(){return S.titles.map(function(t){return [t.id,t.name];});}
 var MAXT=8;
 var TKEY='sakura-photo-pub-title';
@@ -269,8 +287,8 @@ function groupLabel(g){
   if(g==='back15')return '15th BACKS';
   return g+'期生';
 }
-var S={v:3,titles:defaultTitles(),sets:{key16:{},open15:{},live15:{}},custom:[],gradOv:{},updated:0};
-var curT='key16';
+var S={v:3,titles:defaultTitles(),sets:{},custom:[],gradOv:{},updated:0};
+var curT='aijk';
 var fGen=0, showGrad=false, onlyIncomplete=false, sortMode='roster', editing=false;
 var refs={};
 var statusKind='local';
@@ -290,7 +308,7 @@ function normalize(d){
     var ts=[],seen={};
     d.titles.forEach(function(t){
       if(t&&typeof t.id==='string'&&typeof t.name==='string'&&/^[A-Za-z0-9_-]+$/.test(t.id)&&!seen[t.id]&&ts.length<MAXT){
-        seen[t.id]=1;ts.push({id:t.id,name:t.name.slice(0,24)||'無題'});
+        seen[t.id]=1;ts.push({id:t.id,name:t.name.slice(0,30)||'無題'});
       }
     });
     if(ts.length){o.titles=ts;o.sets={};ts.forEach(function(t){o.sets[t.id]={};});}
@@ -328,7 +346,7 @@ function ensureCur(){
   S.titles.forEach(function(t){if(!S.sets[t.id])S.sets[t.id]={};});
 }
 function loadLocal(){
-  try{var raw=localStorage.getItem(KEY);if(raw)S=normalize(JSON.parse(raw));}catch(e){}
+  try{var raw=localStorage.getItem(KEY);if(raw){S=normalize(JSON.parse(raw));upgradeOldDefaults();}}catch(e){}
 }
 var VIEW=false;
 function saveLocal(){
@@ -658,7 +676,7 @@ function updateTabs(){
   });
 }
 function renameTitle(id,raw){
-  var name=String(raw).replace(/\s+/g,' ').trim().slice(0,24);
+  var name=String(raw).replace(/\s+/g,' ').trim().slice(0,30);
   var cur=titleName(id);
   if(!name||name===cur){buildTitlePanel(true);return;}
   if(S.titles.some(function(t){return t.id!==id&&t.name===name;})){setTitleNote('同じ名前の種類がすでにあります。');buildTitlePanel(true);return;}
@@ -668,7 +686,7 @@ function renameTitle(id,raw){
   setTitleNote('名前を「'+name+'」に変えました。');
 }
 function addTitle(raw){
-  var name=String(raw).replace(/\s+/g,' ').trim().slice(0,24);
+  var name=String(raw).replace(/\s+/g,' ').trim().slice(0,30);
   if(!name){setTitleNote('名前を入力してください。');return;}
   if(S.titles.length>=MAXT){setTitleNote('種類は'+MAXT+'つまでです。');return;}
   if(S.titles.some(function(t){return t.name===name;})){setTitleNote('同じ名前の種類がすでにあります。');return;}
@@ -856,7 +874,7 @@ function loadShared(){
   var ids=shareIds(st);
   o.t.slice(0,MAXT).forEach(function(nm,ti){
     var id='v'+ti,set={};
-    st.titles.push({id:id,name:String(nm).slice(0,24)||'無題'});
+    st.titles.push({id:id,name:String(nm).slice(0,30)||'無題'});
     (Array.isArray(o.d[ti])?o.d[ti]:[]).forEach(function(r){
       if(!Array.isArray(r))return;
       var i=Math.floor(Number(r[0]));
